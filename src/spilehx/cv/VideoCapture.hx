@@ -23,6 +23,7 @@ class VideoCapture extends NativeBinding {
 
     public static inline var CAP_ANY = 0;
     public static inline var CAP_IMAGES = 2000;
+    public static inline var CAP_PROP_UNKNOWN = -1;
     public static inline var CAP_PROP_POS_MSEC = 0;
     public static inline var CAP_PROP_POS_FRAMES = 1;
     public static inline var CAP_PROP_FRAME_WIDTH = 3;
@@ -31,6 +32,10 @@ class VideoCapture extends NativeBinding {
     public static inline var CAP_PROP_FOURCC = 6;
     public static inline var CAP_PROP_FRAME_COUNT = 7;
     public static inline var CAP_PROP_FORMAT = 8;
+    public static inline var CAP_PROP_BRIGHTNESS = 10;
+    public static inline var CAP_PROP_GAIN = 14;
+    public static inline var CAP_PROP_EXPOSURE = 15;
+    public static inline var CAP_PROP_FOCUS = 28;
     public static inline var CAP_PROP_BACKEND = 42;
 
     /** Opens a camera by device index, or returns null when it cannot be opened. */
