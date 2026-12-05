@@ -1,24 +1,29 @@
 # Code style
 
-Apply the general rules to all project code, including embedded code in scripts. Apply language-specific rules to the corresponding language. Build and configuration files have additional guidance below.
+Apply general and relevant language-specific rules to all project code, including embedded code.
 
-Follow the surrounding code when minor historical inconsistencies exist. Local patterns take priority over these summaries; do not reformat unrelated code.
+## Rule precedence
+
+- Preserve language syntax, external contracts, and names required by public APIs, native bindings, external tools, and file formats.
+- Rules are requirements unless stated as preferences (`prefer`). Preferences yield to requirements and established local conventions.
+- Haxe: explicit requirements override conflicting local style. Follow local conventions where no explicit requirement applies.
+- Other languages and formats: established local style takes precedence over conflicting style conventions, but not correctness, validation, or external contracts.
+- Do not reformat or refactor unrelated code.
 
 ## General
 
 ### Names and structure
 
 - Use descriptive, domain-specific names that follow the language and local naming conventions.
-- Follow the Single Responsibility Principle (SRP): each module, class, and function should have one clear responsibility. Avoid mixing unrelated concerns.
-- Follow the Don't Repeat Yourself (DRY) principle: reuse shared logic rather than duplicate it. Extract cohesive functions or utility classes, and use object-oriented design where appropriate. Keep abstractions proportionate to the actual need; avoid excessive helpers, class hierarchies, or speculative reuse.
+- Follow the Single Responsibility Principle (SRP): give each module, class, and function one clear responsibility.
+- Follow the Don't Repeat Yourself (DRY) principle: reuse shared logic through cohesive functions, utility classes, or object-oriented design where appropriate. Avoid excessive helpers, class hierarchies, and speculative reuse.
 - Include only imports, includes, and dependencies needed by the code.
-- Preserve names required by public APIs, native bindings, external tools, and file formats.
 
 ### Layout and flow
 
-- Follow the surrounding indentation, spacing, and brace placement, subject to the language's syntax requirements.
+- Follow local indentation, spacing, and brace placement, subject to rule precedence.
 - Prefer early returns for simple empty/error cases, followed by straightforward conditions, loops, and switches.
-- Avoid overly verbose code, unnecessary defensive checks where the project contract guarantees a value, and speculative branches. Retain validation needed at external or native boundaries.
+- Avoid overly verbose code, speculative branches, and unnecessary defensive checks where a guarantee is established by documented contracts, type constraints, or existing implementation invariants. Retain validation needed at external or native boundaries.
 - Keep comments brief and focused on operational reasons or constraints rather than obvious syntax.
 
 ### Diagnostics
@@ -41,8 +46,8 @@ Follow the surrounding code when minor historical inconsistencies exist. Local p
 - Put `package` first, followed by targeted imports. Keep macro-only imports inside the existing conditional compilation guards.
 - Follow the file's indentation; do not impose tabs on files that use spaces.
 - Follow neighboring binding classes for visibility, metadata, inline methods, and native conversions.
-- When using callbacks for asynchronous completion, make the completion parameter explicit and invoke it once the operation completes. Use arrow callbacks for short handlers where consistent with nearby code.
-- make code readable, always include all braces
+- For asynchronous completion callbacks, declare the completion parameter explicitly and invoke it once the operation completes. Use arrow callbacks for short handlers where consistent with nearby code.
+- Always use explicit braces for control-flow bodies, including single-statement bodies, where supported by Haxe syntax.
 
 ## C++ (`.cpp`, `.h`)
 
@@ -68,7 +73,7 @@ Follow the surrounding code when minor historical inconsistencies exist. Local p
 
 ## Build and configuration files
 
-- XML and JSON: follow the existing indentation and attribute/key layout. Preserve names and syntax required by the consuming tool.
+- XML and JSON: follow local indentation and attribute/key layout.
 - Makefiles: use tabs for recipe commands and follow the existing target and variable conventions.
 - HXML: follow the existing option layout and preserve quoting across Haxe and shell parsing.
 - For embedded code, apply the corresponding language rules as well as the containing format's syntax requirements.

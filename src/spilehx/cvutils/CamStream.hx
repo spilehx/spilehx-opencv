@@ -4,6 +4,7 @@ import spilehx.cv.Core;
 import spilehx.cv.VideoCapture;
 import spilehx.cv.VideoEncoder;
 import spilehx.cv.core.Mat;
+import spilehx.cvutils.dataobjects.CameraInfo;
 import sys.thread.Mutex;
 
 class CamStream {
@@ -12,8 +13,8 @@ class CamStream {
 	private var cameraId:Int;
 
 	public var baseImage(get, never):Mat;
-
 	public var lastOutputImage(default, null):Mat;
+	public var cameraInfo(default, null):CameraInfo;
 
 	private var lastInputImage:Mat;
 	private var baseFrame:Mat;
@@ -47,8 +48,9 @@ class CamStream {
 
 		try {
 			capture = VideoCapture.fromCamera(cameraId);
-			if (capture == null)
+			if (capture == null) {
 				throw "Could not open webcam " + cameraId;
+			}
 
 			while (shouldCapture()) {
 				var frame:Mat = capture.readFrame();
@@ -56,19 +58,21 @@ class CamStream {
 					trace("Webcam frame read failed; exiting");
 					break;
 				}
-
+				if (cameraInfo == null) {
+					cameraInfo = new CameraInfo(capture);
+				}
 				processFrame(frame);
 			}
 		} catch (error:Dynamic) {
-			if (capture != null) {
-				capture.release();
+			try {
+				onCaptureEnded(capture);
+			} catch (cleanupError:Dynamic) {
+				// Preserve the original capture failure after attempting all cleanup.
 			}
-			closeEncoders();
 			throw error;
 		}
 
-		capture.release();
-		closeEncoders();
+		onCaptureEnded(capture);
 	}
 
 	/** Requests shutdown after the current camera read/frame processing returns. */
@@ -123,14 +127,35 @@ class CamStream {
 		encoder.release();
 	}
 
-	private function closeEncoders():Void {
+	private function onCaptureEnded(capture:VideoCapture):Void {
 		encoderMutex.acquire();
+		stopRequested = true;
 		var closing:Array<VideoEncoder> = encoders;
 		encoders = [];
+		encoderMutex.release();
+
+		var errors:Array<Dynamic> = [];
+		if (capture != null) {
+			try {
+				capture.release();
+			} catch (error:Dynamic) {
+				errors.push(error);
+			}
+		}
+		for (encoder in closing) {
+			try {
+				encoder.release();
+			} catch (error:Dynamic) {
+				errors.push(error);
+			}
+		}
+
+		encoderMutex.acquire();
+		cameraInfo = null;
 		captureRunning = false;
 		encoderMutex.release();
-		for (encoder in closing) {
-			encoder.release();
+		if (errors.length > 0) {
+			throw errors[0];
 		}
 	}
 
