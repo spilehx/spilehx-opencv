@@ -41,15 +41,20 @@ static void writeMarkerCorners(const std::vector<std::vector<cv::Point2f>>& corn
     }
 }
 
-CV_PRIM(objdetect, detectMarkers, 3, (value image, value cornerOutput, value rejectedOutput),
+CV_PRIM(objdetect, detectMarkers, 4, (value image, value cornerOutput, value rejectedOutput, value dictionary),
     cv::Mat& input = hx_cv_core_mat(image);
     val_check(cornerOutput, array);
     if (!val_is_null(rejectedOutput)) {
         val_check(rejectedOutput, array);
     }
+    val_check(dictionary, int);
+    int dictionaryId = val_int(dictionary);
+    if (dictionaryId != cv::aruco::DICT_4X4_50 && dictionaryId != cv::aruco::DICT_5X5_50) {
+        CV_Error(cv::Error::StsBadArg, "Unsupported ArUco dictionary; use DICT_4X4_50 or DICT_5X5_50.");
+    }
     cv::aruco::DetectorParameters parameters;
     parameters.adaptiveThreshConstant = 5;
-    cv::aruco::ArucoDetector detector(cv::aruco::getPredefinedDictionary(cv::aruco::DICT_5X5_50), parameters);
+    cv::aruco::ArucoDetector detector(cv::aruco::getPredefinedDictionary(dictionaryId), parameters);
     std::vector<std::vector<cv::Point2f>> corners;
     std::vector<std::vector<cv::Point2f>> rejected;
     std::vector<int> ids;

@@ -6,6 +6,7 @@ import spilehx.internal.NativeBinding;
 import spilehx.cv.core.Mat;
 import spilehx.cv.core.Point2D32f;
 import spilehx.cv.objdetect.FaceDetectorYN;
+import spilehx.cv.objdetect.ArucoDictionary;
 
 /** ArUco marker detection and DNN-based face detection. */
 class ObjDetect implements CvProcs {
@@ -23,20 +24,21 @@ class ObjDetect implements CvProcs {
     @:CvProc(FaceDetectorYN) function faceDetectorYN(model:String, scoreThreshold:Float=0.9):FaceDetectorYN;
 
     /**
-     * Detects DICT_5X5_50 markers without modifying the input image.
+     * Detects markers from the selected dictionary without modifying the input image.
      *
      * @param image An 8-bit grayscale or BGR image.
      * @param corners Resized to contain four independent points per detected marker,
      * in OpenCV's clockwise order starting at the marker's top-left corner.
      * @param rejected Optional output resized to contain four corners per rejected candidate.
      * Rejected candidates have no decoded ID or canonical marker orientation.
+     * @param dictionary Marker dictionary; defaults to DICT_5X5_50.
      * @return Marker IDs matching the corner arrays, or an empty array when none are found.
      */
     public static function detectMarkers(image:Mat, corners:Array<Array<Point2D32f>>,
-        ?rejected:Array<Array<Point2D32f>>):Array<Int> {
+        ?rejected:Array<Array<Point2D32f>>, dictionary:ArucoDictionary=ArucoDictionary.DICT_5X5_50):Array<Int> {
         var handles:Array<Array<Dynamic>> = [];
         var rejectedHandles:Array<Array<Dynamic>> = rejected == null ? null : [];
-        var ids:Array<Int> = load("detectMarkers", 3)(NativeBinding.native(image), handles, rejectedHandles);
+        var ids:Array<Int> = load("detectMarkers", 4)(NativeBinding.native(image), handles, rejectedHandles, dictionary);
         corners.resize(handles.length);
         for (i in 0...handles.length) {
             corners[i] = [for (handle in handles[i]) Point2D32f.cvt(handle)];

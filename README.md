@@ -27,6 +27,28 @@ Add the library to your project's `.hxml` file and compile to C++:
 
 Example code is in [samples/src/](samples/src/), with build configurations in [samples/](samples/).
 
+## ArUco marker detection
+
+Choose `DICT_4X4_50` or `DICT_5X5_50` when detecting markers:
+
+```haxe
+import spilehx.cv.objdetect.ArucoDictionary;
+import spilehx.cvutils.MarkerHelper;
+
+var markers = MarkerHelper.detectMarkers(frame, ArucoDictionary.DICT_4X4_50);
+```
+
+Omitting the dictionary keeps the existing `DICT_5X5_50` default.
+`MarkerHelper.detectRejectedCandidates(frame, dictionary)` accepts the same option.
+The helper tracks each dictionary separately and returns only markers from the
+selected dictionary. Each returned marker exposes its `dictionary` alongside its `id`.
+
+For detection without tracking, use
+`ObjDetect.detectMarkers(frame, corners, rejected, dictionary)`; pass `null` for
+`rejected` when that output is not needed. Rebuild and repackage the native wrapper
+with `bash package-haxelib.sh` before using this API because its native primitive
+now takes the dictionary argument.
+
 ## Native packaging
 
 `bash package-haxelib.sh` builds OpenCV with bundled static JPEG, WebP, PNG, TIFF,

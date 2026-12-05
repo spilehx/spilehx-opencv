@@ -4,39 +4,40 @@ import spilehx.cv.ObjDetect;
 import spilehx.cv.Core;
 import spilehx.cv.core.Mat;
 import spilehx.cv.core.Point2D32f;
+import spilehx.cv.objdetect.ArucoDictionary;
 
 class MarkerHelper {
 	/**
-	 * Returns registered DICT_5X5_50 markers with their IDs and four corner coordinates.
-	 * Includes markers absent from the current frame until their one-second timeout
+	 * Returns registered markers from the selected dictionary, defaulting to DICT_5X5_50.
+	 * Includes markers absent from the current frame until their 1.5-second timeout
 	 * expires; expired entries are removed on the next non-null detection call.
 	 */
-	public static function detectMarkers(source:Mat):Array<Marker> {
+	public static function detectMarkers(source:Mat, dictionary:ArucoDictionary=ArucoDictionary.DICT_5X5_50):Array<Marker> {
 		if (source == null) {
 			return [];
 		}
 		var corners:Array<Array<Point2D32f>> = [];
-		var ids:Array<Int> = ObjDetect.detectMarkers(source, corners);
+		var ids:Array<Int> = ObjDetect.detectMarkers(source, corners, null, dictionary);
 		MarkerRegister.instance.beginFrame();
 
 		for (i in 0...ids.length) {
-			MarkerRegister.instance.registerMarker(new Marker(ids[i], corners[i]));
+			MarkerRegister.instance.registerMarker(new Marker(ids[i], corners[i], dictionary));
 		}
 
-		return MarkerRegister.instance.getRegisteredMarkers();
+		return MarkerRegister.instance.getRegisteredMarkers(dictionary);
 	}
 
 	public static function isUpdated():Bool {
 		return MarkerRegister.instance.updated;
 	}
 
-	/** Returns rejected square candidates with four corners each and no decoded marker IDs. */
-	public static function detectRejectedCandidates(source:Mat):Array<RejectedMarker> {
+	/** Returns candidates rejected by the selected dictionary, defaulting to DICT_5X5_50. */
+	public static function detectRejectedCandidates(source:Mat, dictionary:ArucoDictionary=ArucoDictionary.DICT_5X5_50):Array<RejectedMarker> {
 		if (source == null) {
 			return [];
 		}
 		var rejected:Array<Array<Point2D32f>> = [];
-		ObjDetect.detectMarkers(source, [], rejected);
+		ObjDetect.detectMarkers(source, [], rejected, dictionary);
 		return [for (corners in rejected) new RejectedMarker(corners)];
 	}
 }
@@ -45,6 +46,8 @@ class MarkerHelper {
 class Marker {
 	@:isVar public var instanceId(default, default):String;
 	@:isVar public var id(default, null):Int;
+	/** Dictionary used to decode this marker; IDs are local to each dictionary. */
+	@:isVar public var dictionary(default, null):ArucoDictionary;
 	@:isVar public var lastSeen(default, default):Float;
 
 	/** Clockwise from the marker's top-left corner, accounting for its orientation. */
@@ -55,9 +58,10 @@ class Marker {
 	/** Top-edge angle at detection in radians (-PI to PI), positive clockwise in image coordinates. */
 	@:isVar public var rotation(default, null):Float;
 
-	public function new(id:Int, corners:Array<Point2D32f>) {
+	public function new(id:Int, corners:Array<Point2D32f>, dictionary:ArucoDictionary=ArucoDictionary.DICT_5X5_50) {
 		this.instanceId = uniqueId();
 		this.id = id;
+		this.dictionary = dictionary;
 		this.lastSeen = Date.now().getTime();
 		this.corners = corners;
 		this.position = calculatePosition(corners);
@@ -162,7 +166,7 @@ private class MarkerRegister {
 
 		for (key in registeredMarkers.keys()) {
 			var markerInMap:Marker = registeredMarkers.get(key);
-			if (markerInMap.id != marker.id || matchedInstances.exists(key)) {
+			if (markerInMap.dictionary != marker.dictionary || markerInMap.id != marker.id || matchedInstances.exists(key)) {
 				continue;
 			}
 			var dx:Float = markerInMap.position.x - marker.position.x;
@@ -202,7 +206,7 @@ private class MarkerRegister {
 		}
 	}
 
-	public function getRegisteredMarkers():Array<Marker> {
-		return [for (marker in registeredMarkers) marker];
+	public function getRegisteredMarkers(dictionary:ArucoDictionary):Array<Marker> {
+		return [for (marker in registeredMarkers) if (marker.dictionary == dictionary) marker];
 	}
 }
